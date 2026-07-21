@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSP Global Manufacturing & CKD Logistics Control Tower</title>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #151c2c;
+            --bg-card-hover: #1e293b;
+            --border-color: #2a364f;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-blue: #38bdf8;
+            --accent-indigo: #6366f1;
+            --status-success: #10b981;
+            --status-warning: #f59e0b;
+            --status-danger: #ef4444;
+            --font-main: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 16px;
+        }
+
+        /* Top Header Navigation Toolbar */
+        .header-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-title i {
+            font-size: 24px;
+            color: var(--accent-blue);
+        }
+
+        .brand-title h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .brand-title span {
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: #1e293b;
+            padding: 3px 8px;
+            border-radius: 4px;
+            margin-left: 6px;
+        }
+
+        /* Region Switcher Navigation Tabs */
+        .region-tabs {
+            display: flex;
+            background: #0f172a;
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: #000;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(56, 189, 248, 0.3);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--status-success);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 8px var(--status-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Top KPI Bar */
+        .kpi-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-blue);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .kpi-val {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            margin-top: 4px;
+        }
+
+        .text-success { color: var(--status-success); }
+        .text-warning { color: var(--status-warning); }
+        .text-danger { color: var(--status-danger); }
+        .text-blue { color: var(--accent-blue); }
+
+        .kpi-icon-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.04);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        /* Main Grid: Left Map Viewer + Right/Bottom Dashboards */
+        .main-dashboard-grid, .bottom-dashboard-grid {
+            display: grid;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .main-dashboard-grid {
+            grid-template-columns: 1.1fr 0.9fr;
+        }
+
+        .bottom-dashboard-grid {
+            grid-template-columns: 1.2fr 0.8fr;
+        }
+
+        @media (max-width: 1200px) {
+            .main-dashboard-grid, .bottom-dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .card-header h2 {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-header h2 i {
+            color: var(--accent-blue);
+        }
+
+        /* Interactive Map Panel */
+        .map-wrapper {
+            position: relative;
+            width: 100%;
+            height: 480px;
+            background: #0d1322;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #1e293b;
+        }
+
+        .map-svg {
+            width: 100%;
+            height: 100%;
+            transition: all 0.5s ease;
+        }
+
+        /* Plant Node Point Styling */
+        .plant-node {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .plant-node circle {
+            fill: var(--accent-blue);
+            stroke: #ffffff;
+            stroke-width: 2;
+            transition: all 0.2s ease;
+        }
+
+        .plant-node:hover circle {
+            fill: #ffffff;
+            stroke: var(--accent-blue);
+            r: 9;
+            filter: drop-shadow(0 0 8px var(--accent-blue));
+        }
+
+        .plant-node.center-node circle {
+            fill: #f59e0b;
+            r: 7;
+        }
+
+        .plant-node text {
+            font-size: 11px;
+            font-weight: 600;
+            fill: #cbd5e1;
+            pointer-events: none;
+            user-select: none;
+            paint-order: stroke;
+            stroke: #0d1322;
+            stroke-width: 4px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: all 0.2s ease;
+        }
+
+        .plant-node:hover text {
+            fill: #ffffff;
+            font-size: 12px;
+            z-index: 10;
+        }
+
+        .plant-node.selected circle {
+            fill: #ef4444;
+            r: 10;
+            stroke: #fff;
+            stroke-width: 3;
+            animation: nodePulse 1.5s infinite;
+        }
+
+        @keyframes nodePulse {
+            0% { filter: drop-shadow(0 0 2px #ef4444); }
+            50% { filter: drop-shadow(0 0 12px #ef4444); }
+            100% { filter: drop-shadow(0 0 2px #ef4444); }
+        }
+
+        /* Plant Quick Select List Box */
+        .plant-quick-list {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+            max-height: 100px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .plant-quick-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .plant-quick-list::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 6px;
+        }
+
+        .plant-quick-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .plant-quick-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        .plant-chip {
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .plant-chip:hover {
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .plant-chip.active {
+            background: var(--accent-indigo);
+            color: #ffffff;
+            border-color: var(--accent-indigo);
+            font-weight: 600;
+        }
+
+        .status-dot-sm {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        /* Detail Cards Right Column */
+        .detail-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .plant-summary-header {
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .plant-title-info h3 {
+            font-size: 16px;
+            color: var(--accent-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .plant-title-info p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .status-tag {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-tag.operational {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--status-success);
+            border: 1px solid var(--status-success);
+        }
+
+        .status-tag.warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--status-warning);
+            border: 1px solid var(--status-warning);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin: 14px 0;
+            padding: 12px;
+            background: #0f172a;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .progress-bar-bg {
+            height: 10px;
+            background: #0f172a;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #38bdf8, #6366f1);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        /* Charts Layout Inner */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-box {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            position: relative;
+            height: 220px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .chart-box canvas {
+            flex: 1;
+            min-height: 0;
+            margin-top: 8px;
+        }
+
+        /* CKD Flow Pipeline Section */
+        .ckd-section {
+            margin-top: 16px;
+        }
+
+        .pipeline-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 24px 16px;
+            overflow-x: auto;
+            position: relative;
+            gap: 12px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .pipeline-container::-webkit-scrollbar {
+            height: 6px;
+        }
+        .pipeline-container::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 6px;
+        }
+
+        .pipeline-step {
+            flex: 1;
+            min-width: 140px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .pipeline-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 22px;
+            left: 50%;
+            width: 100%;
+            height: 3px;
+            background: var(--border-color);
+            z-index: 1;
+        }
+
+        .pipeline-step.completed:not(:last-child)::after {
+            background: var(--accent-blue);
+        }
+
+        .step-node {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            z-index: 2;
+            transition: all 0.3s;
+        }
+
+        .pipeline-step.active .step-node {
+            background: var(--accent-blue);
+            color: #000;
+            border-color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+        }
+
+        .pipeline-step.completed .step-node {
+            background: var(--accent-indigo);
+            color: #ffffff;
+            border-color: var(--accent-blue);
+        }
+
+        .step-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        .step-val {
+            font-size: 11px;
+            color: var(--accent-blue);
+            background: rgba(56, 189, 248, 0.1);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        /* SAP Interface Logs Table */
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .logs-table th {
+            background: #1e293b;
+            color: var(--text-secondary);
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        .logs-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: var(--text-primary);
+            line-height: 1.4;
+        }
+
+        .logs-table tr:hover {
+            background: rgba(255,255,255,0.02);
+        }
+
+        .badge-type {
+            background: #1e293b;
+            color: var(--accent-blue);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 10px;
+        }
+
+        /* Tooltip style */
+        .map-tooltip {
+            position: absolute;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--accent-blue);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="nsp-dashboard-container">
+    <!-- Header Toolbar -->
+    <header class="header-toolbar">
+        <div class="brand-title">
+            <i class="fa-solid fa-earth-asia"></i>
+            <div>
+                <h1>NVH Group Global Control Tower</h1>
+                <p style="font-size: 11px; color: var(--text-secondary);">SAP / MES Interface Integrated Logistics & Manufacturing Real-Time Monitoring</p>
+            </div>
+            <span>NSP v2.4</span>
+        </div>
+
+        <!-- Region Navigation Tabs -->
+        <div class="region-tabs">
+            <button class="tab-btn active" onclick="switchRegion('global')"><i class="fa-solid fa-globe"></i> 전세계 (Global)</button>
+            <button class="tab-btn" onclick="switchRegion('korea')"><i class="fa-solid fa-flag"></i> 한국 (Korea)</button>
+            <button class="tab-btn" onclick="switchRegion('china')"><i class="fa-solid fa-industry"></i> 중국 (China)</button>
+            <button class="tab-btn" onclick="switchRegion('india')"><i class="fa-solid fa-location-dot"></i> 인도 (India)</button>
+            <button class="tab-btn" onclick="switchRegion('europe')"><i class="fa-solid fa-euro-sign"></i> 유럽 (Europe)</button>
+            <button class="tab-btn" onclick="switchRegion('america')"><i class="fa-solid fa-flag-usa"></i> 아메리카 (America)</button>
+        </div>
+
+        <div class="header-status">
+            <span><span class="live-dot"></span> SAP RFC Interface: <strong>Online</strong></span>
+            <span id="last-update-time">14:32:05 Auto-Sync</span>
+        </div>
+    </header>
+
+    <!-- Top Summary KPI Bar -->
+    <section class="kpi-bar">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">전세계 사업장 / 공장 수</div>
+                <div class="kpi-val" id="kpi-total-plants">28 개소</div>
+                <div class="kpi-sub text-blue">R&BD Center 및 가공공장 포함</div>
+            </div>
+            <div class="kpi-icon-box text-blue"><i class="fa-solid fa-warehouse"></i></div>
+        </div>
+
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">일일 목표 달성률 (Target vs Actual)</div>
+                <div class="kpi-val" id="kpi-achievement">92.4 %</div>
+                <div class="kpi-sub text-success"><i class="fa-solid fa-arrow-up"></i> 전일 대비 +1.8%</div>
+            </div>
+            <div class="kpi-icon-box text-success"><i class="fa-solid fa-chart-line"></i></div>
+        </div>
+
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">평균 종합 설비 효율 (OEE)</div>
+                <div class="kpi-val" id="kpi-oee">84.7 %</div>
+                <div class="kpi-sub text-warning"><i class="fa-solid fa-circle-info"></i> 가동률 88% / 양품률 98.2%</div>
+            </div>
+            <div class="kpi-icon-box text-warning"><i class="fa-solid fa-gauge-high"></i></div>
+        </div>
+
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">SAP 알람 비가동 발생 건수</div>
+                <div class="kpi-val text-danger" id="kpi-downtime">4 건</div>
+                <div class="kpi-sub text-danger">총 비가동 시간: 5.2 시간</div>
+            </div>
+            <div class="kpi-icon-box text-danger"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        </div>
+
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">CKD 자재 운송 중 컨테이너</div>
+                <div class="kpi-val" id="kpi-ckd">1,240 TEU</div>
+                <div class="kpi-sub text-blue">해상 820 / 통관대기 420</div>
+            </div>
+            <div class="kpi-icon-box text-blue"><i class="fa-solid fa-ship"></i></div>
+        </div>
+    </section>
+
+    <!-- Main Workspace Grid -->
+    <div class="main-dashboard-grid">
+        <!-- Left Column: Interactive Map Canvas -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fa-solid fa-map-location-dot"></i> <span id="map-region-title">전 세계 거점 지도 (Global Map)</span></h2>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    <i class="fa-solid fa-hand-pointer"></i> 공장 노드를 클릭하여 상세 실적을 확인하세요
+                </div>
+            </div>
+
+            <!-- SVG Map Canvas Wrapper -->
+            <div class="map-wrapper" id="map-wrapper">
+                <svg id="svg-map" class="map-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+                    <!-- SVG map elements rendered dynamically via JavaScript -->
+                </svg>
+                <!-- Tooltip Overlay -->
+                <div id="map-tooltip" class="map-tooltip"></div>
+            </div>
+
+            <!-- Quick Plant Selector Chips -->
+            <div style="margin-top: 12px;">
+                <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 6px;">지역 내 공장 빠르게 선택:</div>
+                <div class="plant-quick-list" id="plant-chip-list">
+                    <!-- Dynamic Plant Chips -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Plant Summary Details & Live Charts -->
+        <div class="detail-panel">
+            <!-- Selected Plant Info Header -->
+            <div class="card">
+                <div class="plant-summary-header">
+                    <div class="plant-title-info">
+                        <h3 id="selected-plant-name"><i class="fa-solid fa-building"></i> 엔브이에이치코리아 울산(전동화공장)</h3>
+                        <p id="selected-plant-sub">한국 권역 | 대표 생산 거점 | SAP Plant Code: 1100</p>
+                    </div>
+                    <span class="status-tag operational" id="selected-plant-status">정상 가동 중</span>
+                </div>
+
+                <!-- Live Production Achievement Progress Bar -->
+                <div class="progress-container">
+                    <div class="progress-header">
+                        <span>일일 생산 목표 달성률</span>
+                        <strong id="plant-progress-text">1,450 EA / 1,500 EA (96.6%)</strong>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="plant-progress-bar" style="width: 96.6%;"></div>
+                    </div>
+                </div>
+
+                <!-- Charts Sub-Grid -->
+                <div class="charts-row">
+                    <div class="chart-box">
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-secondary);">
+                            <i class="fa-solid fa-chart-column"></i> 교대조별 생산 실적 (EA)
+                        </div>
+                        <canvas id="shiftProductionChart"></canvas>
+                    </div>
+
+                    <div class="chart-box">
+                        <div style="font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--text-secondary);">
+                            <i class="fa-solid fa-chart-pie"></i> 비가동 원인 분석 (Pareto)
+                        </div>
+                        <canvas id="downtimeParetoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Section: CKD Logistics Pipeline & SAP Interface Logs -->
+    <div class="bottom-dashboard-grid">
+        <!-- CKD Pipeline Flow -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fa-solid fa-truck-fast"></i> <span id="ckd-title">CKD 자재 입고 및 물류 파이프라인 트래킹</span></h2>
+                <span style="font-size: 11px; background: rgba(99, 102, 241, 0.15); color: var(--accent-indigo); padding: 2px 8px; border-radius: 4px; font-weight: 600;">
+                    In-Transit Container Tracker
+                </span>
+            </div>
+
+            <div class="pipeline-container" id="pipeline-wrapper">
+                <div class="pipeline-step completed">
+                    <div class="step-node"><i class="fa-solid fa-box-archive"></i></div>
+                    <div class="step-label">발주 및 패킹 (PO)</div>
+                    <div class="step-val" id="ckd-stage-1">210 TEU</div>
+                </div>
+
+                <div class="pipeline-step completed">
+                    <div class="step-node"><i class="fa-solid fa-anchor"></i></div>
+                    <div class="step-label">출항/선적 완료</div>
+                    <div class="step-val" id="ckd-stage-2">180 TEU</div>
+                </div>
+
+                <div class="pipeline-step active">
+                    <div class="step-node"><i class="fa-solid fa-ship"></i></div>
+                    <div class="step-label">해상/항공 운송</div>
+                    <div class="step-val" id="ckd-stage-3">450 TEU</div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-node"><i class="fa-solid fa-building-columns"></i></div>
+                    <div class="step-label">통관 및 입항</div>
+                    <div class="step-val" id="ckd-stage-4">220 TEU</div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-node"><i class="fa-solid fa-truck-ramp-box"></i></div>
+                    <div class="step-label">내륙 운송</div>
+                    <div class="step-val" id="ckd-stage-5">110 TEU</div>
+                </div>
+
+                <div class="pipeline-step">
+                    <div class="step-node"><i class="fa-solid fa-warehouse"></i></div>
+                    <div class="step-label">공장 야드/투입</div>
+                    <div class="step-val" id="ckd-stage-6">70 TEU</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time SAP/Legacy Interface Log -->
+        <div class="card">
+            <div class="card-header">
+                <h2><i class="fa-solid fa-network-wired"></i> SAP ERP / MES 실시간 연동 로그</h2>
+                <span class="text-success" style="font-size: 11px;"><i class="fa-solid fa-circle"></i> Live Polling</span>
+            </div>
+
+            <div style="overflow-y: auto; max-height: 180px;">
+                <table class="logs-table">
+                    <thead>
+                        <tr>
+                            <th>시간</th>
+                            <th>인터페이스 ID</th>
+                            <th>구분</th>
+                            <th>내용 및 상태</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sap-log-body">
+                        <tr>
+                            <td>14:31:02</td>
+                            <td><span class="badge-type">IF_SAP_CO11N</span></td>
+                            <td>생산실적</td>
+                            <td>울산 전동화공장 2라인 실적 150EA 집계 완료 (200 OK)</td>
+                        </tr>
+                        <tr>
+                            <td>14:28:45</td>
+                            <td><span class="badge-type">IF_MES_DT01</span></td>
+                            <td>비가동알람</td>
+                            <td>[경고] 체코 공장 프레스라인 #2 센서 오류 감지 (0.4h)</td>
+                        </tr>
+                        <tr>
+                            <td>14:20:10</td>
+                            <td><span class="badge-type">IF_SAP_MM101</span></td>
+                            <td>자재입고</td>
+                            <td>미국 조지아 공장 CKD 컨테이너 #B-204 야드 입고 등록</td>
+                        </tr>
+                        <tr>
+                            <td>14:15:33</td>
+                            <td><span class="badge-type">IF_SAP_SD_SHIP</span></td>
+                            <td>선적트래킹</td>
+                            <td>인도 아난타푸르 공장 입고 예정 선박(HMM) 부산항 출항</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Plant Data Directory mapped according to user diagrams (NVH Group Global Network)
+    const PLANT_DATA = {
+        // --- KOREA (한국) ---
+        "kr_pocheon": {
+            id: "kr_pocheon", name: "GH신소재 포천 / GH신소재 포천 R&BD CENTER", displayName: "GH신소재 포천 / GH신소재 포천 R&BD CENTER", region: "korea", sub: "한국 권역 | 경기 북부 거점", status: "operational", statusText: "정상 가동 중",
+            target: 600, actual: 585, oee: 93.1, shifts: [195, 200, 190], downtime: [4, 2, 2, 1, 1], ckd: [30, 20, 50, 15, 10, 5],
+            coords: { x: 450, y: 120 }, align: "left", globalCoords: { x: 830, y: 220 }, globalAlign: "right"
+        },
+        "kr_vpk": {
+            id: "kr_vpk", name: "브이피케이 DESIGN CENTER", displayName: "브이피케이 DESIGN CENTER", region: "korea", sub: "한국 권역 | 디자인 센터", status: "operational", statusText: "정상 가동 중",
+            target: 100, actual: 100, oee: 99.0, shifts: [50, 50, 0], downtime: [0, 0, 0, 0, 0], ckd: [0, 0, 0, 0, 0, 0],
+            coords: { x: 520, y: 170 }, align: "right"
+        },
+        "kr_rbd_center": {
+            id: "kr_rbd_center", name: "엔브이에이치코리아 R&BD CENTER / 엔티엠 WTC R&BD CENTER", displayName: "엔브이에이치코리아 R&BD CENTER / 엔티엠 WTC R&BD CENTER", region: "korea", sub: "한국 권역 | 핵심 연구 시설", status: "operational", statusText: "정상 가동 중",
+            target: 200, actual: 190, oee: 95.0, shifts: [100, 90, 0], downtime: [1, 1, 0, 0, 0], ckd: [5, 5, 5, 0, 0, 0],
+            coords: { x: 420, y: 230 }, align: "left"
+        },
+        "kr_asan": {
+            id: "kr_asan", name: "엔브이에이치오버헤드시스템 아산", displayName: "엔브이에이치오버헤드시스템 아산", region: "korea", sub: "한국 권역 | 중부권 모듈 공장", status: "operational", statusText: "정상 가동 중",
+            target: 1100, actual: 1040, oee: 88.4, shifts: [350, 370, 320], downtime: [10, 6, 5, 2, 1], ckd: [60, 50, 120, 40, 30, 15],
+            coords: { x: 400, y: 290 }, align: "left"
+        },
+        "kr_ntm": {
+            id: "kr_ntm", name: "엔티엠", displayName: "엔티엠", region: "korea", sub: "한국 권역 | 부품 생산", status: "operational", statusText: "정상 가동 중",
+            target: 500, actual: 480, oee: 89.0, shifts: [200, 200, 80], downtime: [5, 3, 2, 1, 0], ckd: [20, 15, 40, 10, 5, 0],
+            coords: { x: 450, y: 320 }, align: "left"
+        },
+        "kr_gumi": {
+            id: "kr_gumi", name: "엔브이에이치플로어시스템(구미) / GH신소재 구미", displayName: "엔브이에이치플로어시스템(구미) / GH신소재 구미", region: "korea", sub: "한국 권역 | 내장재 전문 공장", status: "operational", statusText: "정상 가동 중",
+            target: 950, actual: 910, oee: 89.6, shifts: [310, 320, 280], downtime: [8, 5, 4, 3, 1], ckd: [50, 40, 90, 30, 20, 10],
+            coords: { x: 570, y: 340 }, align: "right"
+        },
+        "kr_rbd_floor": {
+            id: "kr_rbd_floor", name: "엔브이에이치플로어시스템 R&BD CENTER / GH신소재 R&BD CENTER", displayName: "엔브이에이치플로어시스템 R&BD CENTER / GH신소재 R&BD CENTER", region: "korea", sub: "한국 권역 | 플로어/소재 연구 거점", status: "operational", statusText: "정상 가동 중",
+            target: 150, actual: 145, oee: 94.0, shifts: [80, 65, 0], downtime: [2, 1, 0, 0, 0], ckd: [10, 5, 10, 0, 0, 0],
+            coords: { x: 520, y: 390 }, align: "left"
+        },
+        "kr_gyeongju": {
+            id: "kr_gyeongju", name: "엔브이에이치코리아 경주 / 엔브이에이치플로어시스템(경주)", displayName: "엔브이에이치코리아 경주 / 엔브이에이치플로어시스템(경주)", region: "korea", sub: "한국 권역 | 부품 및 매트 생산", status: "warning", statusText: "설비 점검 대기",
+            target: 1700, actual: 1570, oee: 83.5, shifts: [550, 550, 470], downtime: [34, 18, 13, 7, 4], ckd: [90, 70, 180, 50, 35, 20],
+            coords: { x: 670, y: 440 }, align: "right"
+        },
+        "kr_ulsan": {
+            id: "kr_ulsan", name: "엔브이에이치오버헤드시스템 울산 / 엔브이에이치코리아 울산(전동화)", displayName: "엔브이에이치오버헤드시스템 울산 / 엔브이에이치코리아 울산(전동화)", region: "korea", sub: "한국 권역 | 대표 생산 거점", status: "operational", statusText: "정상 가동 중",
+            target: 2700, actual: 2600, oee: 91.2, shifts: [870, 930, 800], downtime: [27, 13, 12, 9, 4], ckd: [200, 160, 360, 140, 90, 50],
+            coords: { x: 670, y: 500 }, align: "right"
+        },
+        "kr_gwangju": {
+            id: "kr_gwangju", name: "엔브이에이치오버헤드시스템 광주", displayName: "엔브이에이치오버헤드시스템 광주", region: "korea", sub: "한국 권역 | 호남권 모듈 공장", status: "operational", statusText: "정상 가동 중",
+            target: 700, actual: 675, oee: 87.2, shifts: [220, 235, 220], downtime: [9, 7, 4, 2, 1], ckd: [40, 30, 70, 25, 15, 10],
+            coords: { x: 380, y: 580 }, align: "left"
+        },
+
+        // --- CHINA (중국) ---
+        "cn_yangzhou": {
+            id: "cn_yangzhou", name: "YANGZHOU NVH (양주 공장)", displayName: "YANGZHOU NVH", region: "china", sub: "중국 권역 | 화동 지역 핵심 생산거점", status: "operational", statusText: "정상 가동 중",
+            target: 1300, actual: 1220, oee: 86.5, shifts: [400, 420, 400], downtime: [18, 12, 8, 5, 2], ckd: [150, 120, 280, 100, 70, 40],
+            coords: { x: 550, y: 320 }, align: "left", globalCoords: { x: 790, y: 240 }, globalAlign: "left"
+        },
+        "cn_cdc": {
+            id: "cn_cdc", name: "CHINA DEVELOPMENT CENTER", displayName: "CHINA DEVELOPMENT CENTER", region: "china", sub: "중국 권역 | 기술 개발 센터", status: "operational", statusText: "정상 가동 중",
+            target: 300, actual: 300, oee: 98.0, shifts: [150, 150, 0], downtime: [1, 0, 0, 0, 0], ckd: [10, 10, 10, 5, 5, 0],
+            coords: { x: 620, y: 350 }, align: "right", globalCoords: { x: 800, y: 255 }, globalAlign: "right"
+        },
+        "cn_jiangsu": {
+            id: "cn_jiangsu", name: "JIANGSU NVH (강소 공장)", displayName: "JIANGSU NVH", region: "china", sub: "중국 권역 | 강소성 생산 거점", status: "operational", statusText: "정상 가동 중",
+            target: 1100, actual: 1050, oee: 88.0, shifts: [350, 360, 340], downtime: [10, 8, 5, 3, 1], ckd: [120, 100, 210, 80, 50, 30],
+            coords: { x: 660, y: 390 }, align: "right", globalCoords: { x: 810, y: 270 }, globalAlign: "right"
+        },
+
+        // --- INDIA (인도) ---
+        "in_anantapur": {
+            id: "in_anantapur", name: "NVH INDIA ANANTAPUR", displayName: "NVH INDIA ANANTAPUR", region: "india", sub: "인도 권역 | 아난타푸르 생산 공장", status: "operational", statusText: "정상 가동 중",
+            target: 1000, actual: 940, oee: 85.0, shifts: [310, 330, 300], downtime: [20, 15, 8, 4, 3], ckd: [130, 100, 220, 90, 60, 35],
+            coords: { x: 380, y: 440 }, align: "left", globalCoords: { x: 660, y: 340 }, globalAlign: "left"
+        },
+        "in_chennai": {
+            id: "in_chennai", name: "NVH INDIA", displayName: "NVH INDIA", region: "india", sub: "인도 권역 | 첸나이 주력 공장", status: "operational", statusText: "정상 가동 중",
+            target: 1200, actual: 1110, oee: 87.8, shifts: [360, 380, 370], downtime: [14, 10, 6, 3, 2], ckd: [140, 110, 250, 100, 65, 40],
+            coords: { x: 440, y: 500 }, align: "right", globalCoords: { x: 690, y: 375 }, globalAlign: "right"
+        },
+        "in_gh": {
+            id: "in_gh", name: "GH INDIA", displayName: "GH INDIA", region: "india", sub: "인도 권역 | 첸나이 신소재 공장", status: "operational", statusText: "정상 가동 중",
+            target: 800, actual: 760, oee: 89.2, shifts: [250, 260, 250], downtime: [8, 5, 3, 2, 1], ckd: [80, 60, 120, 50, 30, 15],
+            coords: { x: 440, y: 540 }, align: "right", globalCoords: { x: 690, y: 395 }, globalAlign: "right"
+        },
+
+        // --- EUROPE (유럽) ---
+        "eu_germany": {
+            id: "eu_germany", name: "NVH GERMANY", displayName: "NVH GERMANY", region: "europe", sub: "유럽 권역 | 독일 R&D 및 기술 센터", status: "operational", statusText: "정상 가동 중",
+            target: 500, actual: 485, oee: 94.0, shifts: [160, 165, 160], downtime: [5, 3, 2, 1, 1], ckd: [50, 40, 80, 30, 20, 10],
+            coords: { x: 450, y: 360 }, align: "left", globalCoords: { x: 480, y: 160 }, globalAlign: "left"
+        },
+        "eu_czech": {
+            id: "eu_czech", name: "NVH CZECH", displayName: "NVH CZECH", region: "europe", sub: "유럽 권역 | 노쇼비체 공급 주력 공장", status: "warning", statusText: "라인 지연 (프레스 점검)",
+            target: 1400, actual: 1120, oee: 74.5, shifts: [380, 390, 350], downtime: [45, 22, 18, 8, 4], ckd: [180, 140, 310, 120, 80, 50],
+            coords: { x: 530, y: 420 }, align: "bottom", globalCoords: { x: 505, y: 180 }, globalAlign: "bottom"
+        },
+        "eu_poland": {
+            id: "eu_poland", name: "NVH POLAND", displayName: "NVH POLAND", region: "europe", sub: "유럽 권역 | 동유럽 생산 거점", status: "operational", statusText: "정상 가동 중",
+            target: 900, actual: 860, oee: 88.9, shifts: [280, 290, 290], downtime: [12, 8, 5, 3, 2], ckd: [90, 70, 160, 60, 40, 20],
+            coords: { x: 570, y: 390 }, align: "right", globalCoords: { x: 520, y: 165 }, globalAlign: "right"
+        },
+        "eu_rus": {
+            id: "eu_rus", name: "NVH RUS", displayName: "NVH RUS", region: "europe", sub: "유럽 권역 | 상트페테르부르크 공장", status: "warning", statusText: "원자재 공급 대기",
+            target: 600, actual: 450, oee: 71.0, shifts: [150, 150, 150], downtime: [50, 30, 20, 10, 5], ckd: [100, 80, 200, 90, 50, 20],
+            coords: { x: 650, y: 280 }, align: "right", globalCoords: { x: 550, y: 130 }, globalAlign: "right"
+        },
+
+        // --- AMERICA (아메리카) ---
+        "am_dongnam_usa": {
+            id: "am_dongnam_usa", name: "DONGNAM TECH USA", displayName: "DONGNAM TECH USA", region: "america", sub: "아메리카 권역 | 미 북동부 생산 법인", status: "operational", statusText: "정상 가동 중",
+            target: 800, actual: 760, oee: 90.2, shifts: [250, 260, 250], downtime: [10, 6, 4, 2, 1], ckd: [70, 60, 120, 50, 30, 20],
+            coords: { x: 670, y: 200 }, align: "right", globalCoords: { x: 290, y: 200 }, globalAlign: "right"
+        },
+        "am_3e_tech": {
+            id: "am_3e_tech", name: "3E Tech", displayName: "3E Tech", region: "america", sub: "아메리카 권역 | 조지아 기술/생산 거점", status: "operational", statusText: "정상 가동 중",
+            target: 700, actual: 680, oee: 91.0, shifts: [220, 230, 230], downtime: [6, 4, 3, 1, 1], ckd: [90, 70, 150, 60, 40, 25],
+            coords: { x: 650, y: 300 }, align: "right", globalCoords: { x: 260, y: 245 }, globalAlign: "left"
+        },
+        "am_nvh_usa": {
+            id: "am_nvh_usa", name: "NVH USA", displayName: "NVH USA", region: "america", sub: "아메리카 권역 | 조지아 주력 생산 공장", status: "operational", statusText: "정상 가동 중",
+            target: 1600, actual: 1540, oee: 92.5, shifts: [500, 520, 520], downtime: [15, 10, 6, 4, 2], ckd: [200, 160, 350, 140, 90, 60],
+            coords: { x: 650, y: 340 }, align: "right", globalCoords: { x: 260, y: 265 }, globalAlign: "right"
+        },
+        "am_afs_america": {
+            id: "am_afs_america", name: "AFS AMERICA", displayName: "AFS AMERICA", region: "america", sub: "아메리카 권역 | 미 남부 부품/모듈 법인", status: "operational", statusText: "정상 가동 중",
+            target: 900, actual: 850, oee: 88.5, shifts: [280, 290, 280], downtime: [11, 7, 5, 2, 1], ckd: [100, 80, 180, 70, 45, 30],
+            coords: { x: 650, y: 380 }, align: "right", globalCoords: { x: 260, y: 285 }, globalAlign: "right"
+        },
+        "am_dongnam_na": {
+            id: "am_dongnam_na", name: "DONGNAM NORTH AMERICA (멕시코)", displayName: "DONGNAM NORTH AMERICA", region: "america", sub: "아메리카 권역 | 멕시코 생산 법인", status: "operational", statusText: "정상 가동 중",
+            target: 1000, actual: 930, oee: 86.4, shifts: [300, 320, 310], downtime: [18, 12, 7, 4, 2], ckd: [110, 90, 190, 80, 50, 30],
+            coords: { x: 450, y: 550 }, align: "right", globalCoords: { x: 220, y: 330 }, globalAlign: "right"
+        }
+    };
+
+    // Current State Variable
+    let currentRegion = 'global';
+    let currentPlantId = 'kr_ulsan';
+    let shiftChartInstance = null;
+    let downtimeChartInstance = null;
+
+    // Render Map Shapes & Nodes based on selected region
+    function renderMap(regionKey) {
+        const svg = document.getElementById('svg-map');
+        const regionTitle = document.getElementById('map-region-title');
+        svg.innerHTML = '';
+
+        let bgShapeHTML = '';
+        let regionNameKR = '전 세계 거점 지도 (Global Map)';
+
+        // Region Specific SVG Background Silhouettes (Refined shapes based on real maps)
+        if (regionKey === 'global') {
+            regionNameKR = '전 세계 거점 지도 (Global Map)';
+            bgShapeHTML = `
+                <path d="M150,150 Q180,110 250,120 T350,220 T250,300 T180,450 T280,550 T330,400 T200,320 Z" fill="#1e293b" opacity="0.6"/> <!-- America -->
+                <path d="M450,150 Q500,100 580,130 T650,250 T500,280 T420,200 Z" fill="#1e293b" opacity="0.6"/> <!-- Europe -->
+                <path d="M600,120 Q800,100 900,150 T880,300 T750,350 T650,280 Z" fill="#1e293b" opacity="0.5"/> <!-- Asia/Russia -->
+                <path d="M430,300 Q500,280 550,400 T480,500 T400,350 Z" fill="#1e293b" opacity="0.4"/> <!-- Africa -->
+                <path d="M650,350 Q680,320 720,400 T680,450 Z" fill="#1e293b" opacity="0.6"/> <!-- India -->
+                <path d="M800,400 Q850,380 900,450 T850,550 T780,450 Z" fill="#1e293b" opacity="0.5"/> <!-- Oceania -->
+            `;
+        } else if (regionKey === 'korea') {
+            regionNameKR = '한국 거점 상세 지도 (Korea Plants)';
+            bgShapeHTML = `
+                <path d="M400,50 Q480,30 550,100 C600,180 650,300 700,450 C720,550 650,600 550,650 C450,700 350,600 300,500 C250,350 350,200 400,50 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+                <circle cx="350" cy="650" r="15" fill="#1e293b" stroke="#334155" stroke-width="2"/> <!-- Jeju -->
+            `;
+        } else if (regionKey === 'china') {
+            regionNameKR = '중국 거점 상세 지도 (China Plants)';
+            bgShapeHTML = `
+                <path d="M250,150 L400,100 L600,120 L800,250 L850,350 L750,550 L550,600 L400,500 L250,450 L150,300 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+            `;
+        } else if (regionKey === 'india') {
+            regionNameKR = '인도 거점 상세 지도 (India Plants)';
+            bgShapeHTML = `
+                <path d="M350,100 L500,150 L650,300 L550,600 L450,750 L350,600 L250,350 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+            `;
+        } else if (regionKey === 'europe') {
+            regionNameKR = '유럽 거점 상세 지도 (Europe Plants)';
+            bgShapeHTML = `
+                <path d="M250,450 L350,200 L550,100 L750,200 L800,400 L650,600 L450,650 L300,550 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+            `;
+        } else if (regionKey === 'america') {
+            regionNameKR = '아메리카 거점 상세 지도 (America Plants)';
+            bgShapeHTML = `
+                <path d="M200,150 L850,100 L800,450 L650,650 L500,850 L400,700 L250,500 Z" fill="#1e293b" stroke="#334155" stroke-width="2"/>
+            `;
+        }
+
+        regionTitle.innerText = regionNameKR;
+
+        let nodesHTML = '';
+        const filterPlants = Object.values(PLANT_DATA).filter(p => regionKey === 'global' ? p.globalCoords !== null : p.region === regionKey);
+
+        filterPlants.forEach(plant => {
+            let coords = regionKey === 'global' ? plant.globalCoords : plant.coords;
+            if (!coords) return;
+
+            let alignment = regionKey === 'global' && plant.globalAlign ? plant.globalAlign : plant.align;
+            
+            const isSelected = plant.id === currentPlantId;
+            const statusColor = plant.status === 'operational' ? 'var(--status-success)' : 'var(--status-warning)';
+
+            // Text Offset & Anchor logic based on alignment to prevent overlapping
+            let textAnchor = "start";
+            let dx = 12;
+            let dy = 4;
+
+            if (alignment === "left") {
+                textAnchor = "end";
+                dx = -12;
+            } else if (alignment === "bottom") {
+                textAnchor = "middle";
+                dx = 0;
+                dy = 20;
+            } else if (alignment === "top") {
+                textAnchor = "middle";
+                dx = 0;
+                dy = -12;
+            }
+
+            // Splitting long display names with <tspan> for multiline labels
+            let labelLines = plant.displayName.split(' / ');
+            let textHTML = '';
+            labelLines.forEach((line, index) => {
+                let lineDy = index === 0 ? dy : 14; 
+                let lineDx = index === 0 ? dx : 0; // x stays relative to original anchor
+                textHTML += `<tspan x="${coords.x + lineDx}" dy="${lineDy}">${line.trim()}</tspan>`;
+            });
+
+            nodesHTML += `
+                <g class="plant-node ${isSelected ? 'selected' : ''}" onclick="selectPlant('${plant.id}')" onmousemove="showTooltip(event, '${plant.id}')" onmouseleave="hideTooltip()">
+                    <circle cx="${coords.x}" cy="${coords.y}" r="6" style="fill: ${statusColor};"/>
+                    <text x="${coords.x + dx}" y="${coords.y}" text-anchor="${textAnchor}">${textHTML}</text>
+                </g>
+            `;
+        });
+
+        svg.innerHTML = bgShapeHTML + nodesHTML;
+        renderQuickChips(filterPlants);
+    }
+
+    // Quick Selection Plant Chips
+    function renderQuickChips(plants) {
+        const container = document.getElementById('plant-chip-list');
+        container.innerHTML = '';
+
+        plants.forEach(p => {
+            const chip = document.createElement('div');
+            chip.className = `plant-chip ${p.id === currentPlantId ? 'active' : ''}`;
+            const dotColor = p.status === 'operational' ? 'var(--status-success)' : 'var(--status-warning)';
+            chip.innerHTML = `<span class="status-dot-sm" style="background:${dotColor}"></span> ${p.name}`;
+            chip.onclick = () => selectPlant(p.id);
+            container.appendChild(chip);
+        });
+    }
+
+    // Switch Region Tab
+    function switchRegion(regionKey) {
+        currentRegion = regionKey;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        if (window.event && window.event.currentTarget) {
+            window.event.currentTarget.classList.add('active');
+        }
+
+        // Select first plant in region if available
+        const firstPlant = Object.values(PLANT_DATA).find(p => regionKey === 'global' || p.region === regionKey);
+        if (firstPlant) {
+            currentPlantId = firstPlant.id;
+        }
+
+        renderMap(regionKey);
+        updateDashboardDetails();
+    }
+
+    // Select Plant Node
+    function selectPlant(plantId) {
+        currentPlantId = plantId;
+        renderMap(currentRegion);
+        updateDashboardDetails();
+    }
+
+    // Update Dashboard Detail Widgets
+    function updateDashboardDetails() {
+        const plant = PLANT_DATA[currentPlantId] || PLANT_DATA["kr_ulsan"];
+
+        // Header Title Update
+        document.getElementById('selected-plant-name').innerHTML = `<i class="fa-solid fa-building"></i> ${plant.name}`;
+        document.getElementById('selected-plant-sub').innerText = plant.sub;
+        
+        const statusEl = document.getElementById('selected-plant-status');
+        statusEl.innerText = plant.statusText;
+        statusEl.className = `status-tag ${plant.status}`;
+
+        // Progress Bar Update
+        const rate = ((plant.actual / plant.target) * 100).toFixed(1);
+        document.getElementById('plant-progress-text').innerText = `${plant.actual.toLocaleString()} EA / ${plant.target.toLocaleString()} EA (${rate}%)`;
+        document.getElementById('plant-progress-bar').style.width = `${Math.min(rate, 100)}%`;
+
+        // Pipeline Stages Update
+        document.getElementById('ckd-stage-1').innerText = `${plant.ckd[0]} TEU`;
+        document.getElementById('ckd-stage-2').innerText = `${plant.ckd[1]} TEU`;
+        document.getElementById('ckd-stage-3').innerText = `${plant.ckd[2]} TEU`;
+        document.getElementById('ckd-stage-4').innerText = `${plant.ckd[3]} TEU`;
+        document.getElementById('ckd-stage-5').innerText = `${plant.ckd[4]} TEU`;
+        document.getElementById('ckd-stage-6').innerText = `${plant.ckd[5]} TEU`;
+
+        // Update Charts
+        updateCharts(plant);
+    }
+
+    // Initialize & Update Chart.js Instance
+    function updateCharts(plant) {
+        // 1. Shift Production Chart
+        const ctxShift = document.getElementById('shiftProductionChart').getContext('2d');
+        if (shiftChartInstance) shiftChartInstance.destroy();
+
+        shiftChartInstance = new Chart(ctxShift, {
+            type: 'bar',
+            data: {
+                labels: ['1교대 (주간)', '2교대 (야간)', '3교대 (잔업)'],
+                datasets: [{
+                    label: '생산량 (EA)',
+                    data: plant.shifts,
+                    backgroundColor: ['#38bdf8', '#6366f1', '#818cf8'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { display: false } },
+                    y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } }
+                }
+            }
+        });
+
+        // 2. Downtime Pareto Chart
+        const ctxDown = document.getElementById('downtimeParetoChart').getContext('2d');
+        if (downtimeChartInstance) downtimeChartInstance.destroy();
+
+        downtimeChartInstance = new Chart(ctxDown, {
+            type: 'doughnut',
+            data: {
+                labels: ['설비 센서/PLC', '자재 공급 지연', '품질 검사', '치공구 교체', '기타'],
+                datasets: [{
+                    data: plant.downtime,
+                    backgroundColor: ['#ef4444', '#f59e0b', '#38bdf8', '#10b981', '#64748b'],
+                    borderWidth: 1,
+                    borderColor: '#0f172a'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 10 }
+                    }
+                }
+            }
+        });
+    }
+
+    // Tooltip Handlers
+    function showTooltip(evt, plantId) {
+        const plant = PLANT_DATA[plantId];
+        if (!plant) return;
+        const tooltip = document.getElementById('map-tooltip');
+        tooltip.style.display = 'block';
+        tooltip.style.left = (evt.pageX + 12) + 'px';
+        tooltip.style.top = (evt.pageY + 12) + 'px';
+        tooltip.innerHTML = `<strong>${plant.name}</strong><br/><span style="color:var(--accent-blue)">${plant.statusText}</span> | ${plant.actual.toLocaleString()} / ${plant.target.toLocaleString()} EA`;
+    }
+
+    function hideTooltip() {
+        document.getElementById('map-tooltip').style.display = 'none';
+    }
+
+    // Simulated Real-time Log Generator
+    setInterval(() => {
+        const logs = [
+            { type: "IF_SAP_CO11N", cat: "생산실적", msg: "울산 전동화공장 라인 #1 50EA 집계 확정 (200 OK)" },
+            { type: "IF_MES_DT02", cat: "비가동알람", msg: "체코 공장 금형 교체 비가동 해제 (정수가동)" },
+            { type: "IF_SAP_MM101", cat: "자재입고", msg: "조지아 공장 CKD 컨테이너 #US-882 입고 등록" },
+            { type: "IF_SAP_SD_SHIP", cat: "선적트래킹", msg: "인도 아난타푸르 공장 입고 예정 선박 인천항 출항" }
+        ];
+
+        const randomLog = logs[Math.floor(Math.random() * logs.length)];
+        const timeStr = new Date().toTimeString().split(' ')[0];
+        
+        const tbody = document.getElementById('sap-log-body');
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${timeStr}</td>
+            <td><span class="badge-type">${randomLog.type}</span></td>
+            <td>${randomLog.cat}</td>
+            <td>${randomLog.msg}</td>
+        `;
+        tbody.insertBefore(tr, tbody.firstChild);
+        if (tbody.children.length > 6) tbody.removeChild(tbody.lastChild);
+
+        document.getElementById('last-update-time').innerText = `${timeStr} Auto-Sync`;
+    }, 4000);
+
+    // Initial Load
+    window.onload = () => {
+        renderMap('global');
+        updateDashboardDetails();
+    };
+</script>
+
+</body>
+</html>
